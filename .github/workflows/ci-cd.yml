@@ -1,0 +1,46 @@
+name: CI and container publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/generate_sample_data.py
+      - run: pytest -q
+
+  build-and-push:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: ${{ vars.AWS_DEPLOY_ENABLED == 'true' }}
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        if: ${{ vars.AWS_DEPLOY_ENABLED == 'true' }}
+      - uses: docker/build-push-action@v6
+        if: ${{ vars.AWS_DEPLOY_ENABLED == 'true' }}
+        with:
+          context: .
+          push: true
+          tags: ${{ vars.ECR_REGISTRY }}/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+      - name: Build image for validation when ECR is not configured
+        if: ${{ vars.AWS_DEPLOY_ENABLED != 'true' }}
+        run: docker build -t prophetai-india:${{ github.sha }} .

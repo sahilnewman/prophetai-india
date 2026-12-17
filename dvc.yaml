@@ -1,0 +1,19 @@
+stages:
+  generate_data:
+    cmd: python scripts/generate_sample_data.py
+    deps:
+      - scripts/generate_sample_data.py
+    outs:
+      - data/sample_property_prices.csv
+  train:
+    cmd: python scripts/train.py
+    deps:
+      - scripts/train.py
+      - app/forecasting/features.py
+      - app/forecasting/models.py
+      - data/sample_property_prices.csv
+    outs:
+      - artifacts/models
+    metrics:
+      - artifacts/metrics.json:
+          cache: false

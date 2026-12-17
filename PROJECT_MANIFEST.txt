@@ -1,0 +1,4 @@
+ProphetAI India source bundle
+Generated: 2026-12-15
+Source files: 32
+Synthetic data rows: 1560
